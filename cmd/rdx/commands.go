@@ -112,12 +112,14 @@ type TailCommand struct {
 }
 
 type TailSettings struct {
-	Server         string `glazed.parameter:"server"`
-	Token          string `glazed.parameter:"token"`
-	InstanceID     string `glazed.parameter:"instance-id"`
-	IncludeState   bool   `glazed.parameter:"include-state"`
-	TimeoutSeconds int    `glazed.parameter:"timeout-seconds"`
-	WaitForCount   int    `glazed.parameter:"wait-for-count"`
+	Server               string `glazed.parameter:"server"`
+	Token                string `glazed.parameter:"token"`
+	InstanceID           string `glazed.parameter:"instance-id"`
+	Select               string `glazed.parameter:"select"`
+	SelectTimeoutSeconds int    `glazed.parameter:"select-timeout-seconds"`
+	IncludeState         bool   `glazed.parameter:"include-state"`
+	TimeoutSeconds       int    `glazed.parameter:"timeout-seconds"`
+	WaitForCount         int    `glazed.parameter:"wait-for-count"`
 }
 
 func NewTailCommand() (*TailCommand, error) {
@@ -135,6 +137,17 @@ func NewTailCommand() (*TailCommand, error) {
 		cmds.WithShort("Stream actions for an instance"),
 		cmds.WithLong("Subscribe to an instance and stream action events as structured rows."),
 		cmds.WithFlags(append(baseFlags(),
+			parameters.NewParameterDefinition(
+				"select",
+				parameters.ParameterTypeString,
+				parameters.WithHelp("Select instance by id, label, or /regex/"),
+			),
+			parameters.NewParameterDefinition(
+				"select-timeout-seconds",
+				parameters.ParameterTypeInteger,
+				parameters.WithDefault(5),
+				parameters.WithHelp("How long to wait to resolve --select"),
+			),
 			parameters.NewParameterDefinition(
 				"include-state",
 				parameters.ParameterTypeBool,
@@ -159,7 +172,7 @@ func NewTailCommand() (*TailCommand, error) {
 				"instance-id",
 				parameters.ParameterTypeString,
 				parameters.WithHelp("Instance ID to subscribe to"),
-				parameters.WithRequired(true),
+				parameters.WithRequired(false),
 			),
 		),
 		cmds.WithLayersList(glazedLayer, commandLayer),
@@ -180,6 +193,14 @@ func (c *TailCommand) RunIntoGlazeProcessor(
 	if err := parsedLayers.InitializeStruct(layers.DefaultSlug, settings); err != nil {
 		return err
 	}
+	if err := ensureSelector(settings.InstanceID, settings.Select); err != nil {
+		return err
+	}
+	resolved, err := resolveInstanceID(ctx, settings.Server, settings.InstanceID, settings.Select, settings.SelectTimeoutSeconds)
+	if err != nil {
+		return err
+	}
+	settings.InstanceID = resolved
 	return runSocketClusterTail(ctx, settings, gp)
 }
 
@@ -188,6 +209,14 @@ func (c *TailCommand) Run(ctx context.Context, parsedLayers *layers.ParsedLayers
 	if err := parsedLayers.InitializeStruct(layers.DefaultSlug, settings); err != nil {
 		return err
 	}
+	if err := ensureSelector(settings.InstanceID, settings.Select); err != nil {
+		return err
+	}
+	resolved, err := resolveInstanceID(ctx, settings.Server, settings.InstanceID, settings.Select, settings.SelectTimeoutSeconds)
+	if err != nil {
+		return err
+	}
+	settings.InstanceID = resolved
 	return runSocketClusterTailPlain(ctx, settings, nil)
 }
 
@@ -196,11 +225,13 @@ type StateCommand struct {
 }
 
 type StateSettings struct {
-	Server         string `glazed.parameter:"server"`
-	Token          string `glazed.parameter:"token"`
-	TimeoutSeconds int    `glazed.parameter:"timeout-seconds"`
-	InstanceID     string `glazed.parameter:"instance-id"`
-	Path           string `glazed.parameter:"path"`
+	Server               string `glazed.parameter:"server"`
+	Token                string `glazed.parameter:"token"`
+	TimeoutSeconds       int    `glazed.parameter:"timeout-seconds"`
+	InstanceID           string `glazed.parameter:"instance-id"`
+	Select               string `glazed.parameter:"select"`
+	SelectTimeoutSeconds int    `glazed.parameter:"select-timeout-seconds"`
+	Path                 string `glazed.parameter:"path"`
 }
 
 func NewStateCommand() (*StateCommand, error) {
@@ -217,13 +248,26 @@ func NewStateCommand() (*StateCommand, error) {
 		"state",
 		cmds.WithShort("Print current state or a subpath"),
 		cmds.WithLong("Fetch the latest state snapshot for an instance and optionally print a dot-path."),
-		cmds.WithFlags(append(baseFlags(), timeoutFlag(5))...),
+		cmds.WithFlags(append(baseFlags(),
+			parameters.NewParameterDefinition(
+				"select",
+				parameters.ParameterTypeString,
+				parameters.WithHelp("Select instance by id, label, or /regex/"),
+			),
+			parameters.NewParameterDefinition(
+				"select-timeout-seconds",
+				parameters.ParameterTypeInteger,
+				parameters.WithDefault(5),
+				parameters.WithHelp("How long to wait to resolve --select"),
+			),
+			timeoutFlag(5),
+		)...),
 		cmds.WithArguments(
 			parameters.NewParameterDefinition(
 				"instance-id",
 				parameters.ParameterTypeString,
 				parameters.WithHelp("Instance ID to query"),
-				parameters.WithRequired(true),
+				parameters.WithRequired(false),
 			),
 			parameters.NewParameterDefinition(
 				"path",
@@ -249,6 +293,14 @@ func (c *StateCommand) RunIntoGlazeProcessor(
 	if err := parsedLayers.InitializeStruct(layers.DefaultSlug, settings); err != nil {
 		return err
 	}
+	if err := ensureSelector(settings.InstanceID, settings.Select); err != nil {
+		return err
+	}
+	resolved, err := resolveInstanceID(ctx, settings.Server, settings.InstanceID, settings.Select, settings.SelectTimeoutSeconds)
+	if err != nil {
+		return err
+	}
+	settings.InstanceID = resolved
 	return runSocketClusterState(ctx, settings, gp)
 }
 
@@ -257,12 +309,14 @@ type WatchCommand struct {
 }
 
 type WatchSettings struct {
-	Server       string `glazed.parameter:"server"`
-	Token        string `glazed.parameter:"token"`
-	InstanceID   string `glazed.parameter:"instance-id"`
-	Path         string `glazed.parameter:"path"`
-	EmitInitial  bool   `glazed.parameter:"emit-initial"`
-	AllowMissing bool   `glazed.parameter:"allow-missing"`
+	Server               string `glazed.parameter:"server"`
+	Token                string `glazed.parameter:"token"`
+	InstanceID           string `glazed.parameter:"instance-id"`
+	Select               string `glazed.parameter:"select"`
+	SelectTimeoutSeconds int    `glazed.parameter:"select-timeout-seconds"`
+	Path                 string `glazed.parameter:"path"`
+	EmitInitial          bool   `glazed.parameter:"emit-initial"`
+	AllowMissing         bool   `glazed.parameter:"allow-missing"`
 }
 
 func NewWatchCommand() (*WatchCommand, error) {
@@ -281,6 +335,17 @@ func NewWatchCommand() (*WatchCommand, error) {
 		cmds.WithLong("Stream updates when a dot-path changes for an instance."),
 		cmds.WithFlags(append(baseFlags(),
 			parameters.NewParameterDefinition(
+				"select",
+				parameters.ParameterTypeString,
+				parameters.WithHelp("Select instance by id, label, or /regex/"),
+			),
+			parameters.NewParameterDefinition(
+				"select-timeout-seconds",
+				parameters.ParameterTypeInteger,
+				parameters.WithDefault(5),
+				parameters.WithHelp("How long to wait to resolve --select"),
+			),
+			parameters.NewParameterDefinition(
 				"emit-initial",
 				parameters.ParameterTypeBool,
 				parameters.WithDefault(true),
@@ -298,7 +363,7 @@ func NewWatchCommand() (*WatchCommand, error) {
 				"instance-id",
 				parameters.ParameterTypeString,
 				parameters.WithHelp("Instance ID to watch"),
-				parameters.WithRequired(true),
+				parameters.WithRequired(false),
 			),
 			parameters.NewParameterDefinition(
 				"path",
@@ -324,6 +389,14 @@ func (c *WatchCommand) RunIntoGlazeProcessor(
 	if err := parsedLayers.InitializeStruct(layers.DefaultSlug, settings); err != nil {
 		return err
 	}
+	if err := ensureSelector(settings.InstanceID, settings.Select); err != nil {
+		return err
+	}
+	resolved, err := resolveInstanceID(ctx, settings.Server, settings.InstanceID, settings.Select, settings.SelectTimeoutSeconds)
+	if err != nil {
+		return err
+	}
+	settings.InstanceID = resolved
 	return runSocketClusterWatch(ctx, settings, gp)
 }
 

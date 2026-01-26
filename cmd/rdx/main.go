@@ -83,6 +83,32 @@ func main() {
 
 	rootCmd.AddCommand(reportCmd)
 
+	sessionsListCmd, sessionsLabelCmd, err := buildSessionsCommands()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error creating sessions commands: %v\n", err)
+		os.Exit(1)
+	}
+
+	sessionsOptions := []cli.CobraOption{
+		cli.WithParserConfig(cli.CobraParserConfig{
+			ShortHelpLayers: []string{layers.DefaultSlug},
+			MiddlewaresFunc: cli.CobraCommandDefaultMiddlewares,
+		}),
+	}
+	sessionsCobraCmd, err := cli.BuildCobraCommand(sessionsListCmd, sessionsOptions...)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error building sessions command: %v\n", err)
+		os.Exit(1)
+	}
+
+	labelCobraCmd, err := cli.BuildCobraCommand(sessionsLabelCmd, sessionsOptions...)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error building sessions label command: %v\n", err)
+		os.Exit(1)
+	}
+	sessionsCobraCmd.AddCommand(labelCobraCmd)
+	rootCmd.AddCommand(sessionsCobraCmd)
+
 	helpSystem := help.NewHelpSystem()
 	help_cmd.SetupCobraRootCommand(helpSystem, rootCmd)
 
