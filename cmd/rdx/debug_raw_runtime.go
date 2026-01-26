@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -90,24 +91,60 @@ func runDebugRaw(ctx context.Context, settings *DebugRawSettings) error {
 }
 
 func writeRawYAML(encoder *yaml.Encoder, message string) error {
-	valueNode := &yaml.Node{
-		Kind:  yaml.ScalarNode,
-		Value: message,
+	var payload interface{}
+	if err := json.Unmarshal([]byte(message), &payload); err != nil {
+		node := wrapRawNode(message)
+		applyStringStyles(node, false)
+		return encoder.Encode(node)
 	}
-	if strings.Contains(message, "\n") {
-		valueNode.Style = yaml.LiteralStyle
-	} else if len(message) >= 120 {
-		valueNode.Style = yaml.FoldedStyle
+	root := &yaml.Node{}
+	if err := root.Encode(payload); err != nil {
+		node := wrapRawNode(message)
+		applyStringStyles(node, false)
+		return encoder.Encode(node)
 	}
-	node := &yaml.Node{
+	applyStringStyles(root, false)
+	return encoder.Encode(root)
+}
+
+func wrapRawNode(message string) *yaml.Node {
+	return &yaml.Node{
 		Kind: yaml.MappingNode,
 		Content: []*yaml.Node{
 			{
 				Kind:  yaml.ScalarNode,
 				Value: "raw",
 			},
-			valueNode,
+			{
+				Kind:  yaml.ScalarNode,
+				Value: message,
+			},
 		},
 	}
-	return encoder.Encode(node)
+}
+
+func applyStringStyles(node *yaml.Node, inKey bool) {
+	if node == nil {
+		return
+	}
+	switch node.Kind {
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			applyStringStyles(node.Content[i], true)
+			applyStringStyles(node.Content[i+1], false)
+		}
+	case yaml.SequenceNode:
+		for _, child := range node.Content {
+			applyStringStyles(child, false)
+		}
+	case yaml.ScalarNode:
+		if inKey {
+			return
+		}
+		if strings.Contains(node.Value, "\n") {
+			node.Style = yaml.LiteralStyle
+		} else if len(node.Value) >= 120 {
+			node.Style = yaml.FoldedStyle
+		}
+	}
 }

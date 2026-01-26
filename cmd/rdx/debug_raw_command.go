@@ -61,7 +61,7 @@ func NewDebugRawCommand() (*DebugRawCommand, error) {
 				"yaml",
 				parameters.ParameterTypeBool,
 				parameters.WithDefault(false),
-				parameters.WithHelp("Emit YAML documents instead of raw lines"),
+				parameters.WithHelp("Emit YAML documents (decode top-level JSON when possible)"),
 			),
 		)...),
 		cmds.WithLayersList(commandLayer),
