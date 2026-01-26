@@ -360,16 +360,16 @@ func NewWatchCommand() (*WatchCommand, error) {
 		)...),
 		cmds.WithArguments(
 			parameters.NewParameterDefinition(
-				"instance-id",
-				parameters.ParameterTypeString,
-				parameters.WithHelp("Instance ID to watch"),
-				parameters.WithRequired(false),
-			),
-			parameters.NewParameterDefinition(
 				"path",
 				parameters.ParameterTypeString,
 				parameters.WithHelp("Dot path into the state"),
 				parameters.WithRequired(true),
+			),
+			parameters.NewParameterDefinition(
+				"instance-id",
+				parameters.ParameterTypeString,
+				parameters.WithHelp("Instance ID to watch (optional when using --instance-select)"),
+				parameters.WithRequired(false),
 			),
 		),
 		cmds.WithLayersList(glazedLayer, commandLayer),
