@@ -80,62 +80,6 @@ func runSocketClusterList(ctx context.Context, settings *ListSettings, gp middle
 	}
 }
 
-func runSocketClusterTail(ctx context.Context, settings *TailSettings, gp middlewares.Processor) error {
-	monitor, err := newSocketClusterMonitor(ctx, settings.Server)
-	if err != nil {
-		return err
-	}
-	defer monitor.Close()
-
-	for {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case msg := <-monitor.messages:
-			if msg == nil {
-				continue
-			}
-			if msg.Type != "ACTION" {
-				continue
-			}
-			if msg.EffectiveInstanceID() != settings.InstanceID {
-				continue
-			}
-
-			timestamp := time.Now()
-			actionValue, actionErr := msg.DecodeAction()
-			actionType := actionTypeFromValue(actionValue)
-
-			row := types.NewRow(
-				types.MRP("instance_id", settings.InstanceID),
-				types.MRP("action_type", actionType),
-				types.MRP("timestamp", timestamp.Format(time.RFC3339)),
-				types.MRP("timestamp_unix_ms", timestamp.UnixMilli()),
-				types.MRP("action", actionValue),
-			)
-
-			if actionErr != nil {
-				row.Set("action_raw", msg.Action)
-				row.Set("action_parse_error", actionErr.Error())
-			}
-
-			if settings.IncludeState {
-				stateValue, stateErr := msg.DecodePayload()
-				if stateErr != nil {
-					row.Set("state_raw", msg.Payload)
-					row.Set("state_parse_error", stateErr.Error())
-				} else {
-					row.Set("state", stateValue)
-				}
-			}
-
-			if err := gp.AddRow(ctx, row); err != nil {
-				return err
-			}
-		}
-	}
-}
-
 func runSocketClusterState(ctx context.Context, settings *StateSettings, gp middlewares.Processor) error {
 	callCtx, cancel := socketClusterTimeout(ctx, settings.TimeoutSeconds)
 	defer cancel()

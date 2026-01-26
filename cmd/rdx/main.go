@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/go-go-golems/glazed/pkg/cli"
+	"github.com/go-go-golems/glazed/pkg/cmds"
 	"github.com/go-go-golems/glazed/pkg/cmds/layers"
 	"github.com/go-go-golems/glazed/pkg/cmds/logging"
 	"github.com/go-go-golems/glazed/pkg/help"
@@ -30,12 +31,18 @@ func main() {
 	}
 
 	for _, cmd := range commands {
-		cobraCmd, err := cli.BuildCobraCommand(cmd,
+		options := []cli.CobraOption{
 			cli.WithParserConfig(cli.CobraParserConfig{
 				ShortHelpLayers: []string{layers.DefaultSlug},
 				MiddlewaresFunc: cli.CobraCommandDefaultMiddlewares,
 			}),
-		)
+		}
+		if _, ok := cmd.(cmds.BareCommand); ok {
+			if _, ok := cmd.(cmds.GlazeCommand); ok {
+				options = append(options, cli.WithDualMode(true))
+			}
+		}
+		cobraCmd, err := cli.BuildCobraCommand(cmd, options...)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error building command: %v\n", err)
 			os.Exit(1)
@@ -55,12 +62,18 @@ func main() {
 	}
 
 	for _, cmd := range reportCommands {
-		cobraCmd, err := cli.BuildCobraCommand(cmd,
+		options := []cli.CobraOption{
 			cli.WithParserConfig(cli.CobraParserConfig{
 				ShortHelpLayers: []string{layers.DefaultSlug},
 				MiddlewaresFunc: cli.CobraCommandDefaultMiddlewares,
 			}),
-		)
+		}
+		if _, ok := cmd.(cmds.BareCommand); ok {
+			if _, ok := cmd.(cmds.GlazeCommand); ok {
+				options = append(options, cli.WithDualMode(true))
+			}
+		}
+		cobraCmd, err := cli.BuildCobraCommand(cmd, options...)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error building report command: %v\n", err)
 			os.Exit(1)

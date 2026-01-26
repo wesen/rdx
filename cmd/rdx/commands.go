@@ -112,10 +112,12 @@ type TailCommand struct {
 }
 
 type TailSettings struct {
-	Server       string `glazed.parameter:"server"`
-	Token        string `glazed.parameter:"token"`
-	InstanceID   string `glazed.parameter:"instance-id"`
-	IncludeState bool   `glazed.parameter:"include-state"`
+	Server         string `glazed.parameter:"server"`
+	Token          string `glazed.parameter:"token"`
+	InstanceID     string `glazed.parameter:"instance-id"`
+	IncludeState   bool   `glazed.parameter:"include-state"`
+	TimeoutSeconds int    `glazed.parameter:"timeout-seconds"`
+	WaitForCount   int    `glazed.parameter:"wait-for-count"`
 }
 
 func NewTailCommand() (*TailCommand, error) {
@@ -139,6 +141,18 @@ func NewTailCommand() (*TailCommand, error) {
 				parameters.WithDefault(false),
 				parameters.WithHelp("Include the full state in each action row"),
 			),
+			parameters.NewParameterDefinition(
+				"timeout-seconds",
+				parameters.ParameterTypeInteger,
+				parameters.WithDefault(0),
+				parameters.WithHelp("Stop after this many seconds (0 means no timeout)"),
+			),
+			parameters.NewParameterDefinition(
+				"wait-for-count",
+				parameters.ParameterTypeInteger,
+				parameters.WithDefault(0),
+				parameters.WithHelp("Stop after receiving this many actions (0 means no limit)"),
+			),
 		)...),
 		cmds.WithArguments(
 			parameters.NewParameterDefinition(
@@ -155,6 +169,7 @@ func NewTailCommand() (*TailCommand, error) {
 }
 
 var _ cmds.GlazeCommand = &TailCommand{}
+var _ cmds.BareCommand = &TailCommand{}
 
 func (c *TailCommand) RunIntoGlazeProcessor(
 	ctx context.Context,
@@ -166,6 +181,14 @@ func (c *TailCommand) RunIntoGlazeProcessor(
 		return err
 	}
 	return runSocketClusterTail(ctx, settings, gp)
+}
+
+func (c *TailCommand) Run(ctx context.Context, parsedLayers *layers.ParsedLayers) error {
+	settings := &TailSettings{}
+	if err := parsedLayers.InitializeStruct(layers.DefaultSlug, settings); err != nil {
+		return err
+	}
+	return runSocketClusterTailPlain(ctx, settings, nil)
 }
 
 type StateCommand struct {
