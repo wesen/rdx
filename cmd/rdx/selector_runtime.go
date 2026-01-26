@@ -17,7 +17,7 @@ func resolveInstanceID(ctx context.Context, server string, instanceID string, se
 		return instanceID, nil
 	}
 	if selector == "" {
-		return "", errors.New("instance-id or --select is required")
+		return "", errors.New("instance-id or --instance-select is required")
 	}
 
 	labels, err := session_registry.LoadLabels()

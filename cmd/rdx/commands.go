@@ -115,8 +115,8 @@ type TailSettings struct {
 	Server               string `glazed.parameter:"server"`
 	Token                string `glazed.parameter:"token"`
 	InstanceID           string `glazed.parameter:"instance-id"`
-	Select               string `glazed.parameter:"select"`
-	SelectTimeoutSeconds int    `glazed.parameter:"select-timeout-seconds"`
+	Select               string `glazed.parameter:"instance-select"`
+	SelectTimeoutSeconds int    `glazed.parameter:"instance-select-timeout-seconds"`
 	IncludeState         bool   `glazed.parameter:"include-state"`
 	TimeoutSeconds       int    `glazed.parameter:"timeout-seconds"`
 	WaitForCount         int    `glazed.parameter:"wait-for-count"`
@@ -138,15 +138,15 @@ func NewTailCommand() (*TailCommand, error) {
 		cmds.WithLong("Subscribe to an instance and stream action events as structured rows."),
 		cmds.WithFlags(append(baseFlags(),
 			parameters.NewParameterDefinition(
-				"select",
+				"instance-select",
 				parameters.ParameterTypeString,
 				parameters.WithHelp("Select instance by id, label, or /regex/"),
 			),
 			parameters.NewParameterDefinition(
-				"select-timeout-seconds",
+				"instance-select-timeout-seconds",
 				parameters.ParameterTypeInteger,
 				parameters.WithDefault(5),
-				parameters.WithHelp("How long to wait to resolve --select"),
+				parameters.WithHelp("How long to wait to resolve --instance-select"),
 			),
 			parameters.NewParameterDefinition(
 				"include-state",
@@ -229,8 +229,8 @@ type StateSettings struct {
 	Token                string `glazed.parameter:"token"`
 	TimeoutSeconds       int    `glazed.parameter:"timeout-seconds"`
 	InstanceID           string `glazed.parameter:"instance-id"`
-	Select               string `glazed.parameter:"select"`
-	SelectTimeoutSeconds int    `glazed.parameter:"select-timeout-seconds"`
+	Select               string `glazed.parameter:"instance-select"`
+	SelectTimeoutSeconds int    `glazed.parameter:"instance-select-timeout-seconds"`
 	Path                 string `glazed.parameter:"path"`
 }
 
@@ -250,15 +250,15 @@ func NewStateCommand() (*StateCommand, error) {
 		cmds.WithLong("Fetch the latest state snapshot for an instance and optionally print a dot-path."),
 		cmds.WithFlags(append(baseFlags(),
 			parameters.NewParameterDefinition(
-				"select",
+				"instance-select",
 				parameters.ParameterTypeString,
 				parameters.WithHelp("Select instance by id, label, or /regex/"),
 			),
 			parameters.NewParameterDefinition(
-				"select-timeout-seconds",
+				"instance-select-timeout-seconds",
 				parameters.ParameterTypeInteger,
 				parameters.WithDefault(5),
-				parameters.WithHelp("How long to wait to resolve --select"),
+				parameters.WithHelp("How long to wait to resolve --instance-select"),
 			),
 			timeoutFlag(5),
 		)...),
@@ -312,8 +312,8 @@ type WatchSettings struct {
 	Server               string `glazed.parameter:"server"`
 	Token                string `glazed.parameter:"token"`
 	InstanceID           string `glazed.parameter:"instance-id"`
-	Select               string `glazed.parameter:"select"`
-	SelectTimeoutSeconds int    `glazed.parameter:"select-timeout-seconds"`
+	Select               string `glazed.parameter:"instance-select"`
+	SelectTimeoutSeconds int    `glazed.parameter:"instance-select-timeout-seconds"`
 	Path                 string `glazed.parameter:"path"`
 	EmitInitial          bool   `glazed.parameter:"emit-initial"`
 	AllowMissing         bool   `glazed.parameter:"allow-missing"`
@@ -335,15 +335,15 @@ func NewWatchCommand() (*WatchCommand, error) {
 		cmds.WithLong("Stream updates when a dot-path changes for an instance."),
 		cmds.WithFlags(append(baseFlags(),
 			parameters.NewParameterDefinition(
-				"select",
+				"instance-select",
 				parameters.ParameterTypeString,
 				parameters.WithHelp("Select instance by id, label, or /regex/"),
 			),
 			parameters.NewParameterDefinition(
-				"select-timeout-seconds",
+				"instance-select-timeout-seconds",
 				parameters.ParameterTypeInteger,
 				parameters.WithDefault(5),
-				parameters.WithHelp("How long to wait to resolve --select"),
+				parameters.WithHelp("How long to wait to resolve --instance-select"),
 			),
 			parameters.NewParameterDefinition(
 				"emit-initial",

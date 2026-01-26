@@ -73,7 +73,7 @@ func runSessionsLabel(ctx context.Context, settings *SessionsLabelSettings, gp m
 
 func ensureSelector(instanceID string, selector string) error {
 	if strings.TrimSpace(instanceID) == "" && strings.TrimSpace(selector) == "" {
-		return errors.New("instance-id or --select is required")
+		return errors.New("instance-id or --instance-select is required")
 	}
 	return nil
 }
