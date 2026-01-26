@@ -1,0 +1,25 @@
+{
+  "data": {
+    "reports": [
+      {
+        "id": "r1",
+        "type": "ACTIONS",
+        "title": "Crash",
+        "description": "desc",
+        "action": "{\"type\":\"CRASH\"}",
+        "payload": "{\"actionsById\":{\"0\":{\"action\":{\"type\":\"@@INIT\"}},\"1\":{\"action\":{\"type\":\"INC\"}}},\"computedStates\":[{\"count\":0},{\"count\":1}],\"stagedActionIds\":[0,1]}",
+        "preloadedState": "",
+        "screenshot": "",
+        "userAgent": "ua",
+        "version": "1.0",
+        "userId": "u1",
+        "user": "{\"id\":\"u1\"}",
+        "meta": "{}",
+        "exception": "",
+        "instanceId": "inst1",
+        "added": "2026-01-26T10:00:00Z",
+        "appId": "app1"
+      }
+    ]
+  }
+}
