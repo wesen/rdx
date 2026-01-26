@@ -1,3 +1,0 @@
-go build -o output ./eventWebsocket
-go test ./...
-go run fileName

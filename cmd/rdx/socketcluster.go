@@ -3,85 +3,44 @@ package main
 import (
 	"context"
 	"fmt"
-	"io"
-	"log"
 	"strings"
 	"time"
 
 	"github.com/go-go-golems/rdx/pkg/rtk"
+	"github.com/go-go-golems/rdx/pkg/rtk/scclient"
 	"github.com/pkg/errors"
-	"github.com/sacOO7/socketcluster-client-go/scclient"
 )
 
 type socketClusterMonitor struct {
-	client   scclient.Client
+	client   *scclient.Client
 	messages chan *rtk.SocketClusterRelayMessage
 }
 
 func newSocketClusterMonitor(ctx context.Context, serverURL string) (*socketClusterMonitor, error) {
 	url := normalizeSocketClusterURL(serverURL)
-	log.SetOutput(io.Discard)
 	client := scclient.New(url)
-
-	connected := make(chan struct{})
-	connectErr := make(chan error, 1)
-	client.SetBasicListener(
-		func(_ scclient.Client) { close(connected) },
-		func(_ scclient.Client, err error) {
-			if err != nil {
-				connectErr <- err
-			} else {
-				connectErr <- errors.New("connection error")
-			}
-		},
-		func(_ scclient.Client, err error) {
-			if err != nil {
-				connectErr <- err
-			}
-		},
-	)
-
-	go client.Connect()
-
-	select {
-	case <-connected:
-	case err := <-connectErr:
+	if err := client.Connect(ctx); err != nil {
 		return nil, errors.Wrap(err, "connect socketcluster")
-	case <-ctx.Done():
-		return nil, ctx.Err()
 	}
 
-	loginCh := make(chan string, 1)
-	loginErr := make(chan error, 1)
-	client.EmitAck("login", "monitor", func(_ string, err interface{}, data interface{}) {
-		if err != nil {
-			loginErr <- fmt.Errorf("login error: %v", err)
-			return
-		}
-		if data == nil {
-			loginErr <- errors.New("login returned empty channel")
-			return
-		}
-		loginCh <- fmt.Sprint(data)
-	})
-
 	var channel string
-	select {
-	case channel = <-loginCh:
-	case err := <-loginErr:
-		return nil, err
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	ack, err := client.EmitAck(ctx, "login", "monitor")
+	if err != nil {
+		return nil, errors.Wrap(err, "login socketcluster")
+	}
+	if ack != nil {
+		channel = fmt.Sprint(ack)
 	}
 
 	if channel == "" {
 		channel = "log"
 	}
 
-	client.Subscribe(channel)
-
 	messageCh := make(chan *rtk.SocketClusterRelayMessage, 128)
-	client.On(channel, func(_ string, data interface{}) {
+	client.OnPublish(func(ch string, data interface{}) {
+		if ch != channel {
+			return
+		}
 		msg, err := rtk.ParseSocketClusterRelayMessage(data)
 		if err != nil {
 			return
@@ -92,6 +51,10 @@ func newSocketClusterMonitor(ctx context.Context, serverURL string) (*socketClus
 		}
 	})
 
+	if err := client.Subscribe(ctx, channel); err != nil {
+		return nil, errors.Wrap(err, "subscribe channel")
+	}
+
 	return &socketClusterMonitor{
 		client:   client,
 		messages: messageCh,
@@ -99,7 +62,10 @@ func newSocketClusterMonitor(ctx context.Context, serverURL string) (*socketClus
 }
 
 func (m *socketClusterMonitor) Close() {
-	// scclient v1.0.0 doesn't expose a disconnect method; process exit closes the socket.
+	if m == nil || m.client == nil {
+		return
+	}
+	_ = m.client.Close()
 }
 
 func normalizeSocketClusterURL(server string) string {
