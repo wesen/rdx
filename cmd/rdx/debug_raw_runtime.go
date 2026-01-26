@@ -73,7 +73,7 @@ func runDebugRaw(ctx context.Context, settings *DebugRawSettings) error {
 				continue
 			}
 			if yamlEncoder != nil {
-				if err := writeRawYAML(yamlEncoder, message); err != nil {
+				if err := writeRawYAML(yamlEncoder, message, settings.NoDecodeJSON); err != nil {
 					return errors.Wrap(err, "write raw frame")
 				}
 			} else {
@@ -90,12 +90,15 @@ func runDebugRaw(ctx context.Context, settings *DebugRawSettings) error {
 	}
 }
 
-func writeRawYAML(encoder *yaml.Encoder, message string) error {
+func writeRawYAML(encoder *yaml.Encoder, message string, noDecode bool) error {
 	var payload interface{}
 	if err := json.Unmarshal([]byte(message), &payload); err != nil {
 		node := wrapRawNode(message)
 		applyStringStyles(node, false)
 		return encoder.Encode(node)
+	}
+	if !noDecode {
+		payload = decodeEmbeddedJSON(payload)
 	}
 	root := &yaml.Node{}
 	if err := root.Encode(payload); err != nil {
@@ -121,6 +124,29 @@ func wrapRawNode(message string) *yaml.Node {
 			},
 		},
 	}
+}
+
+func decodeEmbeddedJSON(value interface{}) interface{} {
+	switch typed := value.(type) {
+	case map[string]interface{}:
+		for key, child := range typed {
+			if key == "payload" || key == "app" {
+				if str, ok := child.(string); ok {
+					var decoded interface{}
+					if err := json.Unmarshal([]byte(str), &decoded); err == nil {
+						typed[key] = decodeEmbeddedJSON(decoded)
+						continue
+					}
+				}
+			}
+			typed[key] = decodeEmbeddedJSON(child)
+		}
+	case []interface{}:
+		for idx, child := range typed {
+			typed[idx] = decodeEmbeddedJSON(child)
+		}
+	}
+	return value
 }
 
 func applyStringStyles(node *yaml.Node, inKey bool) {

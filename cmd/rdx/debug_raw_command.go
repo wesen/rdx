@@ -20,6 +20,7 @@ type DebugRawSettings struct {
 	Channel        string `glazed.parameter:"channel"`
 	NoSubscribe    bool   `glazed.parameter:"no-subscribe"`
 	YamlOutput     bool   `glazed.parameter:"yaml"`
+	NoDecodeJSON   bool   `glazed.parameter:"no-decode-payload"`
 }
 
 func NewDebugRawCommand() (*DebugRawCommand, error) {
@@ -62,6 +63,12 @@ func NewDebugRawCommand() (*DebugRawCommand, error) {
 				parameters.ParameterTypeBool,
 				parameters.WithDefault(false),
 				parameters.WithHelp("Emit YAML documents (decode top-level JSON when possible)"),
+			),
+			parameters.NewParameterDefinition(
+				"no-decode-payload",
+				parameters.ParameterTypeBool,
+				parameters.WithDefault(false),
+				parameters.WithHelp("Disable JSON decoding for embedded payload/app strings"),
 			),
 		)...),
 		cmds.WithLayersList(commandLayer),
