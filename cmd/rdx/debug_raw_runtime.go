@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/go-go-golems/rdx/pkg/rtk/scclient"
 	"github.com/pkg/errors"
+	"gopkg.in/yaml.v3"
 )
 
 func runDebugRaw(ctx context.Context, settings *DebugRawSettings) error {
@@ -44,6 +46,12 @@ func runDebugRaw(ctx context.Context, settings *DebugRawSettings) error {
 	}
 
 	writer := io.Writer(os.Stdout)
+	var yamlEncoder *yaml.Encoder
+	if settings.YamlOutput {
+		yamlEncoder = yaml.NewEncoder(writer)
+		yamlEncoder.SetIndent(2)
+		defer yamlEncoder.Close()
+	}
 
 	limit := settings.WaitForCount
 	count := 0
@@ -63,9 +71,15 @@ func runDebugRaw(ctx context.Context, settings *DebugRawSettings) error {
 			if message == "" {
 				continue
 			}
-			_, err := io.WriteString(writer, message+"\n")
-			if err != nil {
-				return errors.Wrap(err, "write raw frame")
+			if yamlEncoder != nil {
+				if err := writeRawYAML(yamlEncoder, message); err != nil {
+					return errors.Wrap(err, "write raw frame")
+				}
+			} else {
+				_, err := io.WriteString(writer, message+"\n")
+				if err != nil {
+					return errors.Wrap(err, "write raw frame")
+				}
 			}
 			count++
 			if limit > 0 && count >= limit {
@@ -73,4 +87,27 @@ func runDebugRaw(ctx context.Context, settings *DebugRawSettings) error {
 			}
 		}
 	}
+}
+
+func writeRawYAML(encoder *yaml.Encoder, message string) error {
+	valueNode := &yaml.Node{
+		Kind:  yaml.ScalarNode,
+		Value: message,
+	}
+	if strings.Contains(message, "\n") {
+		valueNode.Style = yaml.LiteralStyle
+	} else if len(message) >= 120 {
+		valueNode.Style = yaml.FoldedStyle
+	}
+	node := &yaml.Node{
+		Kind: yaml.MappingNode,
+		Content: []*yaml.Node{
+			{
+				Kind:  yaml.ScalarNode,
+				Value: "raw",
+			},
+			valueNode,
+		},
+	}
+	return encoder.Encode(node)
 }

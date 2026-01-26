@@ -19,6 +19,7 @@ type DebugRawSettings struct {
 	WaitForCount   int    `glazed.parameter:"wait-for-count"`
 	Channel        string `glazed.parameter:"channel"`
 	NoSubscribe    bool   `glazed.parameter:"no-subscribe"`
+	YamlOutput     bool   `glazed.parameter:"yaml"`
 }
 
 func NewDebugRawCommand() (*DebugRawCommand, error) {
@@ -55,6 +56,12 @@ func NewDebugRawCommand() (*DebugRawCommand, error) {
 				parameters.ParameterTypeBool,
 				parameters.WithDefault(false),
 				parameters.WithHelp("Do not login/subscribe; just print raw frames"),
+			),
+			parameters.NewParameterDefinition(
+				"yaml",
+				parameters.ParameterTypeBool,
+				parameters.WithDefault(false),
+				parameters.WithHelp("Emit YAML documents instead of raw lines"),
 			),
 		)...),
 		cmds.WithLayersList(commandLayer),
