@@ -31,7 +31,11 @@ func buildCommands() ([]cmds.Command, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []cmds.Command{listCmd, tailCmd, stateCmd, watchCmd}, nil
+	debugCmd, err := NewDebugRawCommand()
+	if err != nil {
+		return nil, err
+	}
+	return []cmds.Command{listCmd, tailCmd, stateCmd, watchCmd, debugCmd}, nil
 }
 
 func baseFlags() []*parameters.ParameterDefinition {

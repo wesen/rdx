@@ -20,6 +20,7 @@ type Client struct {
 	nextID    int
 	pending   map[int]chan ackResponse
 	onPublish func(channel string, data interface{})
+	onRaw     func(message string)
 	closed    chan struct{}
 	closeOnce sync.Once
 }
@@ -123,12 +124,25 @@ func (c *Client) OnPublish(handler func(channel string, data interface{})) {
 	c.onPublish = handler
 }
 
+func (c *Client) OnRaw(handler func(message string)) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.onRaw = handler
+}
+
 func (c *Client) readLoop() {
 	for {
 		_, message, err := c.conn.ReadMessage()
 		if err != nil {
 			_ = c.Close()
 			return
+		}
+
+		c.mu.Lock()
+		rawHandler := c.onRaw
+		c.mu.Unlock()
+		if rawHandler != nil {
+			rawHandler(string(message))
 		}
 
 		if string(message) == "#1" {
