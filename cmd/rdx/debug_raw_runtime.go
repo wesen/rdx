@@ -73,7 +73,7 @@ func runDebugRaw(ctx context.Context, settings *DebugRawSettings) error {
 				continue
 			}
 			if yamlEncoder != nil {
-				if err := writeRawYAML(yamlEncoder, message, settings.NoDecodeJSON); err != nil {
+				if err := writeRawYAML(yamlEncoder, message, settings.NoDecodeJSON, settings.FilterPayload); err != nil {
 					return errors.Wrap(err, "write raw frame")
 				}
 			} else {
@@ -90,7 +90,7 @@ func runDebugRaw(ctx context.Context, settings *DebugRawSettings) error {
 	}
 }
 
-func writeRawYAML(encoder *yaml.Encoder, message string, noDecode bool) error {
+func writeRawYAML(encoder *yaml.Encoder, message string, noDecode bool, filterPayload bool) error {
 	var payload interface{}
 	if err := json.Unmarshal([]byte(message), &payload); err != nil {
 		node := wrapRawNode(message)
@@ -98,7 +98,9 @@ func writeRawYAML(encoder *yaml.Encoder, message string, noDecode bool) error {
 		return encoder.Encode(node)
 	}
 	if !noDecode {
-		payload = decodeEmbeddedJSON(payload)
+		payload = decodeEmbeddedJSON(payload, filterPayload)
+	} else if filterPayload {
+		payload = filterPayloadFields(payload)
 	}
 	root := &yaml.Node{}
 	if err := root.Encode(payload); err != nil {
@@ -126,24 +128,57 @@ func wrapRawNode(message string) *yaml.Node {
 	}
 }
 
-func decodeEmbeddedJSON(value interface{}) interface{} {
+func decodeEmbeddedJSON(value interface{}, filterPayload bool) interface{} {
 	switch typed := value.(type) {
 	case map[string]interface{}:
 		for key, child := range typed {
-			if key == "payload" || key == "app" {
+			if key == "payload" {
+				if filterPayload {
+					delete(typed, key)
+					continue
+				}
 				if str, ok := child.(string); ok {
 					var decoded interface{}
 					if err := json.Unmarshal([]byte(str), &decoded); err == nil {
-						typed[key] = decodeEmbeddedJSON(decoded)
+						typed[key] = decodeEmbeddedJSON(decoded, filterPayload)
+						continue
+					}
+				}
+				typed[key] = decodeEmbeddedJSON(child, filterPayload)
+				continue
+			}
+			if key == "app" || key == "action" {
+				if str, ok := child.(string); ok {
+					var decoded interface{}
+					if err := json.Unmarshal([]byte(str), &decoded); err == nil {
+						typed[key] = decodeEmbeddedJSON(decoded, filterPayload)
 						continue
 					}
 				}
 			}
-			typed[key] = decodeEmbeddedJSON(child)
+			typed[key] = decodeEmbeddedJSON(child, filterPayload)
 		}
 	case []interface{}:
 		for idx, child := range typed {
-			typed[idx] = decodeEmbeddedJSON(child)
+			typed[idx] = decodeEmbeddedJSON(child, filterPayload)
+		}
+	}
+	return value
+}
+
+func filterPayloadFields(value interface{}) interface{} {
+	switch typed := value.(type) {
+	case map[string]interface{}:
+		for key, child := range typed {
+			if key == "payload" {
+				delete(typed, key)
+				continue
+			}
+			typed[key] = filterPayloadFields(child)
+		}
+	case []interface{}:
+		for idx, child := range typed {
+			typed[idx] = filterPayloadFields(child)
 		}
 	}
 	return value
