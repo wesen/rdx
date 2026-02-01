@@ -26,4 +26,4 @@
 
 - [x] Git: commit server work separately
 - [x] Git: commit client work separately
-- [ ] Git: commit docs/diary updates separately
+- [x] Git: commit docs/diary updates separately

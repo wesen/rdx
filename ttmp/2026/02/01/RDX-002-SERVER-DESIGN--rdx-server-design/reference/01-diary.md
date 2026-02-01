@@ -375,3 +375,53 @@ This completes the client half of the minimal WS debug harness.
 ### Technical details
 - WS default URL: `ws://localhost:8787/ws`
 - HTTP default URL: `http://localhost:8787`
+
+## Step 8: Update ticket docs and run instructions
+
+I updated the design doc with concrete run instructions, related the implementation files in docmgr, and refreshed the ticket changelog. I also replaced the default Vite README with project-specific run instructions and environment variables.
+
+This consolidates the documentation so the prototype can be run and reviewed without hunting through source files.
+
+### Prompt Context
+
+**User prompt (verbatim):** (see Step 4)
+
+**Assistant interpretation:** Update ticket documentation and provide clear run instructions for server and client.
+
+**Inferred user intent:** Keep the prototype easy to run and review while implementation progresses.
+
+**Commit (code):** 7dd5b4c — "Update ticket docs and run instructions"
+
+### What I did
+- Updated the design doc with concrete ports, paths, and run commands.
+- Related implementation files to the design doc and updated the ticket changelog.
+- Rewrote the client README with instructions and environment variables.
+
+### Why
+- Clear documentation is required for quick validation and collaboration.
+
+### What worked
+- Docmgr relationships and changelog updates captured the new artifacts.
+
+### What didn't work
+- N/A
+
+### What I learned
+- N/A
+
+### What was tricky to build
+- N/A
+
+### What warrants a second pair of eyes
+- Confirm the run instructions and environment variables match your local dev setup.
+
+### What should be done in the future
+- N/A
+
+### Code review instructions
+- Review the design doc at `rdx/ttmp/2026/02/01/RDX-002-SERVER-DESIGN--rdx-server-design/design-doc/01-minimal-ws-debug-server-rtk-client-middleware.md`.
+- Review the client README at `rdx/web/rdx-debug-client/README.md`.
+
+### Technical details
+- Doc relationships updated via `docmgr doc relate`.
+- Changelog updated in `rdx/ttmp/2026/02/01/RDX-002-SERVER-DESIGN--rdx-server-design/changelog.md`.
