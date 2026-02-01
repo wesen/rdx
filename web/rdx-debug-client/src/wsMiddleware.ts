@@ -1,14 +1,25 @@
-import type { Middleware } from '@reduxjs/toolkit'
+import type { Dispatch, Middleware, UnknownAction } from '@reduxjs/toolkit'
 
-import { wsConnected, wsConnecting, wsDisconnected, wsError, wsSent } from './wsSlice'
-import type { RootState } from './store'
+import {
+  wsConnected,
+  wsConnecting,
+  wsDisconnected,
+  wsError,
+  wsSent,
+} from './wsSlice'
 
 const wsURL = import.meta.env.VITE_WS_URL?.trim() || 'ws://localhost:8787/ws'
+
+type CounterStateShape = {
+  counter: {
+    value: number
+  }
+}
 
 let socket: WebSocket | null = null
 let connecting = false
 
-const ensureConnection = (dispatch: (action: unknown) => void) => {
+const ensureConnection = (dispatch: Dispatch<UnknownAction>) => {
   if (socket && socket.readyState === WebSocket.OPEN) {
     return
   }
@@ -44,7 +55,7 @@ const ensureConnection = (dispatch: (action: unknown) => void) => {
 const shouldSend = (actionType: string) =>
   actionType.startsWith('counter/')
 
-export const wsMiddleware: Middleware<unknown, RootState> =
+export const wsMiddleware: Middleware =
   (storeAPI) => {
     ensureConnection(storeAPI.dispatch)
 
@@ -57,7 +68,7 @@ export const wsMiddleware: Middleware<unknown, RootState> =
         ensureConnection(storeAPI.dispatch)
 
         if (socket && socket.readyState === WebSocket.OPEN) {
-          const state = storeAPI.getState()
+          const state = storeAPI.getState() as CounterStateShape
           const payload = {
             type: actionType,
             payload: 'payload' in action ? action.payload : undefined,
