@@ -425,3 +425,47 @@ This consolidates the documentation so the prototype can be run and reviewed wit
 ### Technical details
 - Doc relationships updated via `docmgr doc relate`.
 - Changelog updated in `rdx/ttmp/2026/02/01/RDX-002-SERVER-DESIGN--rdx-server-design/changelog.md`.
+
+## Step 9: Fix RTK PayloadAction runtime import
+
+I fixed a runtime error where Vite tried to import `PayloadAction` as a value from `@reduxjs/toolkit`. The fix makes the import type-only so it is erased at build time.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Uncaught SyntaxError: The requested module 'http://localhost:5173/node_modules/.vite/deps/@reduxjs_toolkit.js?v=2c7aeabe' doesn't provide an export named: 'PayloadAction'"
+
+**Assistant interpretation:** Resolve the runtime error caused by importing `PayloadAction` as a value in the client.
+
+**Inferred user intent:** Get the Vite dev server running without module import errors.
+
+**Commit (code):** <pending>
+
+### What I did
+- Updated `counterSlice.ts` to import `PayloadAction` as a type-only import.
+
+### Why
+- `PayloadAction` is a TypeScript type and should not be imported at runtime.
+
+### What worked
+- The change ensures the bundler does not request a non-existent runtime export.
+
+### What didn't work
+- N/A
+
+### What I learned
+- Vite will throw at runtime if a type import is treated as a value import.
+
+### What was tricky to build
+- N/A
+
+### What warrants a second pair of eyes
+- Confirm no other RTK type-only imports remain as value imports.
+
+### What should be done in the future
+- N/A
+
+### Code review instructions
+- Review `rdx/web/rdx-debug-client/src/counterSlice.ts`.
+
+### Technical details
+- Changed `import { createSlice, PayloadAction }` to `import { createSlice }` plus `import type { PayloadAction }`.
