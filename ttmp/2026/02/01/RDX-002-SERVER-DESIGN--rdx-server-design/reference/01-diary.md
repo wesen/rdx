@@ -438,7 +438,7 @@ I fixed a runtime error where Vite tried to import `PayloadAction` as a value fr
 
 **Inferred user intent:** Get the Vite dev server running without module import errors.
 
-**Commit (code):** <pending>
+**Commit (code):** adbc3ff — "Fix PayloadAction type-only import"
 
 ### What I did
 - Updated `counterSlice.ts` to import `PayloadAction` as a type-only import.
