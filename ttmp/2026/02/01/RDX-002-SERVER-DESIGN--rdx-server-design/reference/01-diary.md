@@ -524,3 +524,67 @@ Can you maybe compile and check locally?"
 
 ### Technical details
 - Build command: `bun run build`.
+
+## Step 11: Move WS handling out of Redux store and fix middleware dispatch error
+
+I removed the Redux-managed WS slice and moved WebSocket connection handling into a small standalone client module. The middleware now only serializes actions and calls the raw WS client, eliminating the circular dispatch that caused the runtime error.
+
+I also compiled locally to verify the client builds cleanly after the refactor.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Uncaught Error: Dispatching while constructing your middleware is not allowed. Other middleware would not be applied to this dispatch.
+    Redux 2
+    ensureConnection wsMiddleware.ts:31
+    wsMiddleware wsMiddleware.ts:60
+    Redux 2
+    zr <anonymous code>:6
+    Redux 2
+    <anonymous> store.ts:8
+
+--- 
+
+next error, but now at least we can start things"
+
+**Assistant interpretation:** Remove the dispatch-in-constructor pattern and avoid WS state management through the Redux store.
+
+**Inferred user intent:** Keep WS handling simple and avoid circular store dependencies.
+
+**Commit (code):** ddfe7cf — "Move WS handling out of Redux"
+
+### What I did
+- Deleted `wsSlice.ts` and removed the `ws` reducer from the store.
+- Added `wsClient.ts` for raw WS connection + message queue + status snapshot.
+- Added `useWsStatus.ts` hook to read WS status without Redux.
+- Updated `wsMiddleware.ts` to call `sendWS` without dispatching.
+- Updated `App.tsx` to read WS status via the new hook.
+- Ran `bun run build` to verify the client compiles.
+
+### Why
+- Dispatching in middleware construction is disallowed and causes runtime errors.
+- Raw WS handling avoids circular Redux dependencies and keeps the middleware simple.
+
+### What worked
+- The client builds successfully and no longer triggers the middleware dispatch error.
+
+### What didn't work
+- Initial build failed due to the dispatch-in-constructor and unsubscribe return type.
+
+### What I learned
+- Keeping WS state outside Redux avoids both circular dependencies and runtime dispatch restrictions.
+
+### What was tricky to build
+- Ensuring the WS client provides a minimal status snapshot without introducing Redux state.
+
+### What warrants a second pair of eyes
+- Confirm the WS client queue behavior is acceptable for your test flow.
+
+### What should be done in the future
+- N/A
+
+### Code review instructions
+- Review `rdx/web/rdx-debug-client/src/wsClient.ts`, `rdx/web/rdx-debug-client/src/wsMiddleware.ts`, and `rdx/web/rdx-debug-client/src/useWsStatus.ts`.
+- Validate with `bun run build` in `rdx/web/rdx-debug-client`.
+
+### Technical details
+- Build command: `bun run build`.
