@@ -4,6 +4,7 @@ import './App.css'
 import { decrement, increment, incrementByAmount, reset } from './counterSlice'
 import { useGetHealthQuery } from './healthApi'
 import { useAppDispatch, useAppSelector } from './hooks'
+import { useWsStatus } from './useWsStatus'
 
 const wsURL = import.meta.env.VITE_WS_URL?.trim() || 'ws://localhost:8787/ws'
 const httpURL =
@@ -40,7 +41,7 @@ const StatusPill = ({ label, value, tone }: StatusPillProps) => (
 function App() {
   const dispatch = useAppDispatch()
   const counter = useAppSelector((state) => state.counter.value)
-  const wsState = useAppSelector((state) => state.ws)
+  const wsState = useWsStatus()
   const [amount, setAmount] = useState(5)
 
   const {
