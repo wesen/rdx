@@ -469,3 +469,58 @@ I fixed a runtime error where Vite tried to import `PayloadAction` as a value fr
 
 ### Technical details
 - Changed `import { createSlice, PayloadAction }` to `import { createSlice }` plus `import type { PayloadAction }`.
+
+## Step 10: Fix remaining RTK type-only imports and compile errors
+
+I found another runtime import of `PayloadAction` in `wsSlice` and fixed it to be type-only. I then ran a local production build and resolved the TypeScript errors caused by circular types and verbatim module syntax in the WS middleware and hooks.
+
+This ensures the Vite dev server no longer requests non-existent runtime exports and confirms the client builds cleanly.
+
+### Prompt Context
+
+**User prompt (verbatim):** "Uncaught SyntaxError: The requested module 'http://localhost:5173/node_modules/.vite/deps/@reduxjs_toolkit.js?v=2c7aeabe' doesn't provide an export named: 'PayloadAction'
+
+---
+
+Can you maybe compile and check locally?"
+
+**Assistant interpretation:** Fix any remaining runtime import errors and run a local build to confirm.
+
+**Inferred user intent:** Verify the client compiles cleanly and the RTK import error is resolved.
+
+**Commit (code):** 42d8fce — "Fix RTK type-only imports and middleware types"
+
+### What I did
+- Updated `wsSlice.ts` to use `import type { PayloadAction }`.
+- Adjusted `wsMiddleware.ts` typing to avoid circular `RootState` references and verbatim module errors.
+- Switched `TypedUseSelectorHook` to a type-only import in `hooks.ts`.
+- Ran `bun run build` in the client to verify clean compilation.
+
+### Why
+- The runtime error indicated a type-only export being imported as a value.
+- The local build revealed additional strict TypeScript issues that needed cleanup.
+
+### What worked
+- `bun run build` completed without errors after the fixes.
+
+### What didn't work
+- Initial build failed with TypeScript errors (verbatim module syntax and circular types).
+
+### What I learned
+- Avoiding circular type references between `store.ts` and middleware keeps the RTK setup stable under strict TS settings.
+
+### What was tricky to build
+- Untangling middleware/store typing without sacrificing clarity required a small local state shape type in the middleware.
+
+### What warrants a second pair of eyes
+- Confirm the lightweight state shape in the middleware is sufficient for your intended payloads.
+
+### What should be done in the future
+- N/A
+
+### Code review instructions
+- Review `rdx/web/rdx-debug-client/src/wsSlice.ts`, `rdx/web/rdx-debug-client/src/wsMiddleware.ts`, and `rdx/web/rdx-debug-client/src/hooks.ts`.
+- Validate with `bun run build` in `rdx/web/rdx-debug-client`.
+
+### Technical details
+- Build command: `bun run build`.
